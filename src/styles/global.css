@@ -517,6 +517,9 @@ dialog::backdrop{touch-action:none}
 .afisha-event-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .afisha-event-action{display:inline-flex;align-items:center;justify-content:center;min-height:42px;border:1px solid #c9a56b88;color:#edc886;border-radius:11px;text-decoration:none;padding:8px 14px;font-size:.88rem;font-weight:700}
 .afisha-event-action:hover{background:#dcb66b1a}
+.afisha-event-action--primary{background:#edc886;color:#1b1410;border-color:#edc886}
+.afisha-event-action--primary:hover{background:#f5d6a1;color:#1b1410}
+.afisha-event-action:focus-visible{outline:2px solid #edc886;outline-offset:3px}
 .afisha-empty-state,.afisha-empty{padding:25px 22px;border:1px solid #ffffff22;border-radius:16px;color:#bac7d4}
 .afisha-empty-state h2{margin:0 0 9px;font-size:1.3rem;color:#fff}
 .afisha-empty-state p{margin:0}

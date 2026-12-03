@@ -20,6 +20,13 @@ function publicTitle(value) {
 
 const safeFile = name => typeof name === 'string' &&
   name.length > 0 && name.length < 241 && !/[\\/<>"|?*]/.test(name) && !name.includes('..');
+function publicAfishaLink(value) {
+  const url = typeof value === 'string' ? value.trim() : '';
+  return url.length <= 1000 &&
+    /^https?:\/\/(?:[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?\.)+[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?(?::\d{1,5})?(?:[/?#][^\s<>"'\\\x00-\x1f\x7f]*)?$/iu.test(url)
+    ? url : '';
+}
+
 async function get(kind) {
   const url = base+'?kind='+kind+'&v='+Date.now();
   const result = await fetch(url,{signal:AbortSignal.timeout(70000),redirect:'follow',headers:{accept:'application/json'}});
@@ -48,7 +55,9 @@ const list=events.events.filter(e => Number.isFinite(Date.parse(e.start)) && Num
   .map(e=>({
     title:publicTitle(e.title),
     start:e.start, end:e.end,
-    location:String(e.location||'').slice(0,320)
+    location:String(e.location||'').slice(0,320),
+    ...(publicAfishaLink(e.website) ? {website:publicAfishaLink(e.website)} : {}),
+    ...(publicAfishaLink(e.bookingUrl) ? {bookingUrl:publicAfishaLink(e.bookingUrl)} : {})
   }))
   .filter(e=>e.title)
   .sort((a,b)=>a.start.localeCompare(b.start));

@@ -3,7 +3,7 @@
   const host=document.getElementById('afisha-list');
   const api=document.querySelector('script[data-events-api]')?.dataset.eventsApi;
   if(!host||!api)return;
-  const cacheKey='andrey-spoet-public-afisha-1';
+  const cacheKey='andrey-spoet-public-afisha-2';
   const el=(tag,cls,text)=>{
     const item=document.createElement(tag);
     if(cls)item.className=cls;
@@ -26,6 +26,18 @@
   function publicTitle(value) {
     const part = publicTitleParts(value);
     return part ? part.venue + ', ' + part.from + '–' + part.to : '';
+  }
+  function publicAfishaLink(value) {
+    const url = typeof value === 'string' ? value.trim() : '';
+    return url.length <= 1000 &&
+      /^https?:\/\/(?:[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?\.)+[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?(?::\d{1,5})?(?:[/?#][^\s<>"'\\\x00-\x1f\x7f]*)?$/iu.test(url)
+      ? url : '';
+  }
+  function externalAction(url,label,primary=false){
+    if (!url) return null;
+    const link=el('a', 'afisha-event-action'+(primary?' afisha-event-action--primary':''),label);
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+    return link;
   }
   function parseTitle(title){
     const part=publicTitleParts(title);
@@ -79,6 +91,10 @@
       content.append(el('p','afisha-event-time','◷  '+clock));
       if(item.location)content.append(el('p','afisha-event-location',item.location));
       const actions=el('div','afisha-event-actions');
+      const booking=externalAction(item.bookingUrl,'Забронировать столик',true);
+      const website=externalAction(item.website,'Сайт заведения ↗');
+      if(booking)actions.append(booking);
+      if(website)actions.append(website);
       const calendar=el('a','afisha-event-action','Добавить в календарь');
       calendar.href=calendarLink(item);calendar.target='_blank';calendar.rel='noopener noreferrer';
       actions.append(calendar);
@@ -96,7 +112,10 @@
   let displayed='';
   function applyEvents(events) {
     if(!Array.isArray(events))return;
-    events=events.map(item=>({...item,title:publicTitle(item?.title)})).filter(item=>item.title);
+    events=events.filter(item=>item && typeof item==='object').map(item=>({
+      title:publicTitle(item.title),start:item.start,end:item.end,location:String(item.location||''),
+      website:publicAfishaLink(item.website),bookingUrl:publicAfishaLink(item.bookingUrl)
+    })).filter(item=>item.title && Number.isFinite(Date.parse(item.start)) && Number.isFinite(Date.parse(item.end)));
     const next=JSON.stringify(events);
     if(next===displayed)return;
     displayed=next;

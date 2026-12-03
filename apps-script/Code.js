@@ -89,6 +89,13 @@ function compactAddress_(raw) {
   return parts.filter(p => !/^(?:Россия|Российская Федерация|\d{5,6}|.*(?:край|область|республика))$/i.test(p)).join(', ');
 }
 
+function publicAfishaLink(value) {
+  const url = typeof value === 'string' ? value.trim() : '';
+  return url.length <= 1000 &&
+    /^https?:\/\/(?:[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?\.)+[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?(?::\d{1,5})?(?:[/?#][^\s<>"'\\\x00-\x1f\x7f]*)?$/iu.test(url)
+    ? url : '';
+}
+
 function eventDetails_(event) {
   const original = event.description || '';
   // Make a labelled HTML link readable without scanning unlabelled notes.
@@ -158,34 +165,36 @@ function publicEventHeading_(event) {
 }
 
 function renderChannel_(events) {
-  const lines = ['<b>Ближайшие открытые выступления</b>', ''];
-  if (!events.length) lines.push('Пока нет ближайших открытых выступлений. Новые даты появятся здесь.');
-  const footer = ''; // Напоминание оформлено отдельной кнопкой под сообщением.
-  for (const e of events.slice(0, 6)) {
-    const d = eventDetails_(e);
-    const h = publicEventHeading_(e);
-    const block = ['📅 ' + escapeHtml_(h.date)];
-    if (h.time) block.push('🕗 ' + escapeHtml_(h.time));
-    const site = /^https?:\/\/[^\s<>"]+$/i.test(d.website) ? d.website : '';
-    if (d.venue) block.push('🏛️ ' + (site
-      ? '<a href="' + escapeHtml_(site) + '">' + escapeHtml_(d.venue) + '</a> <i>(сайт)</i>'
-      : escapeHtml_(d.venue)));
-    if (d.address) block.push('📍 <a href="' + escapeHtml_(routeLink_(d.address, d.mapLink)) + '">' + escapeHtml_(d.address) + '</a> <i>(маршрут)</i>');
-    if (d.bookingUrl && /^https?:\/\//i.test(d.bookingUrl)) block.push('🍽 <a href="' + escapeHtml_(d.bookingUrl) + '">Забронировать столик</a>');
-    if (d.phone) {
-      // Telegram clients detect a plain international phone number more reliably
-      // than an HTML tel: link inside a photo caption.
-      const digits = d.phone.replace(/\D/g, '');
-      const dial = digits.length === 11 && digits[0] === '8' ? '+7' + digits.slice(1)
-        : digits.length === 11 && digits[0] === '7' ? '+' + digits : '';
-      block.push('📞 ' + (dial || escapeHtml_(d.phone)));
-    }
-    const separator = lines.length > 2 ? '──────────' : '';
-    if ([...lines, separator, ...block, '', footer].join('\n').length > 950) break;
-    if (separator) lines.push(separator, '');
-    lines.push(...block, '');
+  const heading = 'Ближайшие открытые выступления';
+  const footer = 'Полная афиша';
+  const lines = ['<b>' + heading + '</b>'];
+  let visibleLength = heading.length + footer.length + 4;
+  for (const event of events) {
+    const h = publicEventHeading_(event);
+    if (!h.venue || !h.time) continue;
+    const clipped = Array.from(h.venue);
+    const venue = clipped.length > 110 ? clipped.slice(0, 109).join('') + '…' : h.venue;
+    const prefix = '📅 ' + h.date + ' · ' + h.time + ' · ';
+    // Telegram applies the caption limit to visible text, not markup or URLs.
+    const extra = prefix.length + venue.length + 1;
+    if (visibleLength + extra > 980) break;
+    const website = publicAfishaLink(eventDetails_(event).website);
+    const link = website ? '<a href="' + escapeHtml_(website) + '">' + escapeHtml_(venue) + '</a>' : escapeHtml_(venue);
+    if (lines.length === 1) lines.push('');
+    lines.push(escapeHtml_(prefix) + link);
+    visibleLength += extra;
   }
-  return lines.join('\n').trim();
+  if (lines.length === 1) lines.push('', 'Пока нет ближайших открытых выступлений.');
+  lines.push('', '<a href="https://singer.andreway.ru/afisha/">' + footer + '</a>');
+  return lines.join('\n');
+}
+
+function publicAfishaRecord_(event) {
+  const details = eventDetails_(event);
+  const {title,start,end,location} = event;
+  const website = publicAfishaLink(details.website);
+  const bookingUrl = publicAfishaLink(details.bookingUrl);
+  return {title,start,end,location, ...(website ? {website} : {}), ...(bookingUrl ? {bookingUrl} : {})};
 }
 
 function reminderKeyboard_() {
@@ -551,7 +560,7 @@ function doGet(e) {
     return ContentService.createTextOutput(payload).setMimeType(ContentService.MimeType.JSON);
   }
   if (e && e.parameter && e.parameter.kind === 'events') {
-    const events = publicEvents_().map(({title,start,end,location}) => ({title,start,end,location}));
+    const events = publicEvents_().map(publicAfishaRecord_);
     const payload = JSON.stringify({events}).replace(/</g, String.fromCharCode(92) + 'u003c');
     if (e.parameter.callback === 'singerEventsLoaded') {
       return ContentService.createTextOutput('window.singerEventsLoaded(' + payload + ');')
@@ -581,7 +590,7 @@ function doGet(e) {
   }
   return ContentService.createTextOutput(JSON.stringify({
     updatedAt: new Date().toISOString(),
-    events: publicEvents_().map(({id,title,start,end,location}) => ({id,title,start,end,location})),
+    events: publicEvents_().map(event => ({id:event.id, ...publicAfishaRecord_(event)})),
   })).setMimeType(ContentService.MimeType.JSON);
 }
 
