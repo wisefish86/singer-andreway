@@ -21,20 +21,46 @@ if(eventCard){
  poster.src=fallbackImage;
  media.append(poster);
  let hasCachedShow=false;
+ let cachedWindow=null;
+ const publicDate=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'});
+ const displayDate=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',weekday:'short'});
+ function cachedPresentation(item){
+  const day=new Date(item.start);
+  if(!Number.isFinite(day.getTime()))return null;
+  const name=String(item.title||'').trim();
+  const match=/,\s*([01]?\d|2[0-3]):([0-5]\d)\s*[-–—]\s*([01]?\d|2[0-3]):([0-5]\d)\s*$/u.exec(name);
+  if(!match)return null;
+  const from=match[1].padStart(2,'0')+':'+match[2];
+  const to=match[3].padStart(2,'0')+':'+match[4];
+  const parts=Object.fromEntries(publicDate.formatToParts(day).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+  const yyyy=parts.year,mm=parts.month,dd=parts.day,dayIso=yyyy+'-'+mm+'-'+dd;
+  const endDay=to<=from?new Date(Date.UTC(+yyyy,+mm-1,+dd+1)).toISOString().slice(0,10):dayIso;
+  const local=(d,t)=>(d+'T'+t+':00').replace(/[-:]/g,'');
+  return {item,day,name:name.slice(0,match.index).trim(),from,to,
+    start:Date.parse(dayIso+'T'+from+':00+03:00'),end:Date.parse(endDay+'T'+to+':00+03:00'),
+    dates:local(dayIso,from)+'/'+local(endDay,to)};
+ }
+ if(calendarLink){
+  calendarLink.hidden=true;
+  calendarLink.removeAttribute('href');
+ }
  try {
   const seed=document.getElementById('afisha-snapshot');
   const events=seed?JSON.parse(seed.textContent).events:[];
-  const next=events.filter(item=>Number.isFinite(Date.parse(item.start)) &&
-    Date.parse(item.end)>Date.now()).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0];
-  if(next){
-   const start=new Date(next.start);
-   const name=String(next.title||'').replace(/\\s*\\(\\s*\\d+\\s*[кk]\\s*\\)/gi,'');
-   const match=name.match(/,\\s*(\\d{1,2}:\\d{2})\\s*[-–—]\\s*(\\d{1,2}:\\d{2})\\s*$/);
-   const venue=match?name.slice(0,match.index).trim():name.trim();
-   date.textContent=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',weekday:'short'}).format(start)
-    +(match?' · '+match[1]+'–'+match[2]:'');
-   title.textContent=venue||'Выступление Андрея';
-   place.textContent=next.location||'Место выступления уточняется';
+  const now=Date.now();
+  cachedWindow=events.map(cachedPresentation).filter(item=>item&&item.end>now).sort((a,b)=>a.start-b.start)[0]||null;
+  if(cachedWindow){
+   const next=cachedWindow;
+   const venue=next.name||'Выступление Андрея';
+   date.textContent=displayDate.format(next.day)+' · '+next.from+'–'+next.to;
+   title.textContent=venue;
+   place.textContent=next.item.location||'Место выступления уточняется';
+   if(calendarLink){
+    const params=new URLSearchParams({action:'TEMPLATE',text:'Выступление Андрея Шевцова — '+venue,
+      dates:next.dates,ctz:'Europe/Moscow',details:'Живое выступление Андрея Шевцова',location:next.item.location||''});
+    calendarLink.href='https://calendar.google.com/calendar/render?'+params.toString();
+    calendarLink.hidden=false;
+   }
    hasCachedShow=true;
   }
  }catch(e){}
@@ -47,6 +73,7 @@ if(eventCard){
    if(!show){if(!hasCachedShow){date.textContent='Следите за афишей';place.textContent='Новые даты появятся здесь'}return}
    const start=new Date(show.show_at);
    if(!Number.isFinite(start.getTime()))throw Error('invalid date');
+   if(cachedWindow&&cachedWindow.start<=Date.now()&&Date.now()<cachedWindow.end&&start.getTime()>=cachedWindow.end)return;
    date.textContent=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',weekday:'short'}).format(start)+(show.time?' · '+show.time:'');
    title.textContent=show.venue||'Выступление Андрея';
    place.textContent=show.address||'Место выступления уточняется';
@@ -97,7 +124,7 @@ if(eventCard){
     const destination=safeUrl(show.booking_url)||safeUrl(show.website)||safeUrl(show.map_link);
     const description=['Живое выступление Андрея Шевцова',!validEnd?'Время окончания уточняется.':'',destination].filter(Boolean).join('\n');
     const params=new URLSearchParams({action:'TEMPLATE',text:'Выступление Андрея Шевцова — '+(show.venue||'концерт'),dates:startsAt+'/'+endsAt,ctz:'Europe/Moscow',details:description,location:[show.venue,show.address].filter(Boolean).join(', ')});
-    calendarLink.href='https://calendar.google.com/calendar/render?'+params.toString();
+    if(calendarLink){calendarLink.href='https://calendar.google.com/calendar/render?'+params.toString();calendarLink.hidden=false;}
 
    }
   }catch{if(!hasCachedShow){date.textContent='Следите за афишей';place.textContent='Актуальное расписание — в Telegram-канале'}}

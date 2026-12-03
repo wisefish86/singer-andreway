@@ -64,6 +64,7 @@ const repertoireUrl = '/podborka/';
     .guest-evening-link:focus-visible{outline:3px solid #fff;outline-offset:3px}
     /* #live uses the shared .section[id] anchor offset in global.css. */
     @media(max-width:600px){.guest-evening-inner{gap:9px}.guest-evening-label{font-size:.86rem;text-align:center}.guest-evening-link{width:100%}}
+  #event-google-calendar[hidden]{display:none}
   .live-actions > [hidden]{display:none!important}.home-reviews[hidden]{display:none!important}.home-reviews-carousel{position:relative}.home-reviews-controls{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:2;padding:0 8px}.home-reviews-controls[hidden]{display:none!important}.home-reviews-controls button{pointer-events:auto;display:grid;place-items:center;border:1px solid rgba(255,255,255,.36);border-radius:50%;background:rgba(8,20,32,.88);color:var(--text);width:43px;height:43px;box-shadow:0 4px 16px #0007;cursor:pointer;transition:opacity .2s}.home-reviews-controls button:disabled{opacity:0;pointer-events:none}@media(hover:hover){.home-reviews-controls button:not(:focus-visible){opacity:0}.home-reviews-carousel:hover .home-reviews-controls button:not(:disabled){opacity:1}}.home-reviews-track{display:flex;gap:16px;overflow:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding:4px 0 16px}.home-review{box-sizing:border-box;flex:0 0 min(375px,calc(100% - 16px));scroll-snap-align:start;padding:23px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#152737,#0e1d29)}.home-review-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}.home-review-head img{height:54px;width:54px;border-radius:50%;object-fit:cover}.home-review-head strong{display:block}.home-review-head small{display:block;color:var(--muted);font-size:.79rem;margin-top:4px}.home-review p{font-size:.98rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}@media(min-width:800px){.home-review{flex-basis:calc((100% - 32px)/3)}}
 </style>
 </head>
@@ -144,7 +145,7 @@ const repertoireUrl = '/podborka/';
             <div class="event-title" id="next-show-title">Ближайшее открытое выступление</div>
             <div class="event-place">Дата и площадка появятся здесь</div>
             <div class="event-actions">
-              <a id="event-google-calendar" class="btn primary event-google-calendar" href="https://calendar.google.com/calendar/render?action=TEMPLATE" target="_blank" rel="noopener noreferrer"><Icon name="calendar" size={19} /><span>Добавить в Google Календарь</span></a>
+              <a id="event-google-calendar" class="btn primary event-google-calendar" hidden target="_blank" rel="noopener noreferrer"><Icon name="calendar" size={19} /><span>Добавить в Google Календарь</span></a>
               <a class="btn event-telegram-reminder" href={reminderBotUrl} data-social-destination data-social-web={reminderBotWeb} data-social-platform="telegram" data-social-name="напоминания в Telegram"><Icon name="bell" size={19} /><span>Напоминание в Telegram</span></a>
               <a id="event-venue-details" class="btn event-venue-details" href="#" target="_blank" rel="noopener noreferrer" hidden><span>Подробнее о заведении</span><Icon name="arrow" size={19} /></a>
             </div>
@@ -530,7 +531,7 @@ const repertoireUrl = '/podborka/';
     })();
   </script>
 <script type="application/json" id="afisha-snapshot" set:html={JSON.stringify(afishaSnapshot).replace(/</g, '\\u003c')}></script>
-<script is:inline src="/js/next-show.js?v=20261121-cached2" defer></script>
+<script is:inline src="/js/next-show.js?v=20261203-afisha-time" defer></script>
 
   <script type="application/json" id="media-snapshot" set:html={JSON.stringify(mediaSnapshot).replace(/</g, '\\u003c')}></script>
   <script src="/js/media-gallery.js?v=20261122-codecfallback5" defer></script>
