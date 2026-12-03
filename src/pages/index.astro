@@ -549,7 +549,7 @@ const repertoireUrl = '/podborka/';
    const card=document.createElement('article');card.className='home-review';
    const head=document.createElement('div');head.className='home-review-head';
    const img=document.createElement('img');img.width=54;img.height=54;img.loading='lazy';img.alt='Аватар гостя';
-   const safe=typeof r.avatar==='string'&&r.avatar.startsWith('https://singer.andreway.ru/reviews/uploads/')?r.avatar:'';
+   const safe=typeof r.avatar==='string'&&/^https:\/\/singer\.andreway\.ru\/reviews\/(?:uploads|avatars)\/[a-zA-Z0-9_() .%-]+\.(?:png|webp|jpe?g)$/i.test(r.avatar)?r.avatar:'';
    img.src=safe||fallback(r);img.onerror=()=>{const url=new URL(fallback(r),location.href).href;if(img.src!==url)img.src=url};
    const who=document.createElement('div');append(who,'strong','',r.author);append(who,'small','',[r.event,r.city,r.dateLabel].filter(Boolean).join(' · '));
    head.append(img,who);card.append(head);append(card,'p','',r.text);track.append(card);
