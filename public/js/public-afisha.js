@@ -13,13 +13,23 @@
   const localDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Moscow'});
   const weekDay=new Intl.DateTimeFormat('ru-RU',{weekday:'long',timeZone:'Europe/Moscow'});
   const localTime=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'});
-  function cleanTitle(title){
-    return String(title||'').replace(/\s*\(\s*\d+\s*[кk]\s*\)/gi,'').trim();
+  function publicTitleParts(value) {
+    // The publishable prefix is "Venue, HH:MM–HH:MM". Never copy its suffix.
+    const text = String(value || '').trim();
+    const match = /^([^,;\r\n]+),\s*([01]?\d|2[0-3]):([0-5]\d)\s*[-–—]\s*([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/u.exec(text);
+    if (!match) return null;
+    const venue = match[1].trim();
+    if (!venue || /(?:\d\s*(?:[кk](?![\p{L}])|тыс|руб|₽)|[₽$€]|\b(?:fee|payout)\b|гонорар|оплата)/iu.test(venue)) return null;
+    const pad = hour => hour.padStart(2, '0');
+    return {venue, from: pad(match[2]) + ':' + match[3], to: pad(match[4]) + ':' + match[5]};
+  }
+  function publicTitle(value) {
+    const part = publicTitleParts(value);
+    return part ? part.venue + ', ' + part.from + '–' + part.to : '';
   }
   function parseTitle(title){
-    const text=cleanTitle(title);
-    const match=text.match(/,\s*(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})\s*$/);
-    return {name:match?text.slice(0,match.index).trim():text,clock:match?match[1]+'–'+match[2]:''};
+    const part=publicTitleParts(title);
+    return part ? {name:part.venue,clock:part.from+'–'+part.to} : {name:'',clock:''};
   }
   function calendarLink(item){
     const start=new Date(item.start),end=new Date(item.end);
@@ -86,6 +96,7 @@
   let displayed='';
   function applyEvents(events) {
     if(!Array.isArray(events))return;
+    events=events.map(item=>({...item,title:publicTitle(item?.title)})).filter(item=>item.title);
     const next=JSON.stringify(events);
     if(next===displayed)return;
     displayed=next;

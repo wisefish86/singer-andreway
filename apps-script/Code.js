@@ -12,6 +12,21 @@ const CFG = Object.freeze({
   horizonDays: 180,
 });
 
+function publicTitleParts(value) {
+  // The publishable prefix is "Venue, HH:MM–HH:MM". Never copy its suffix.
+  const text = String(value || '').trim();
+  const match = /^([^,;\r\n]+),\s*([01]?\d|2[0-3]):([0-5]\d)\s*[-–—]\s*([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/u.exec(text);
+  if (!match) return null;
+  const venue = match[1].trim();
+  if (!venue || /(?:\d\s*(?:[кk](?![\p{L}])|тыс|руб|₽)|[₽$€]|\b(?:fee|payout)\b|гонорар|оплата)/iu.test(venue)) return null;
+  const pad = hour => hour.padStart(2, '0');
+  return {venue, from: pad(match[2]) + ':' + match[3], to: pad(match[4]) + ':' + match[5]};
+}
+function publicTitle(value) {
+  const part = publicTitleParts(value);
+  return part ? part.venue + ', ' + part.from + '–' + part.to : '';
+}
+
 function publicEvents_() {
   const calendar = CalendarApp.getCalendarById(CFG.calendarId);
   if (!calendar) throw new Error('Calendar unavailable: ' + CFG.calendarId);
@@ -21,12 +36,13 @@ function publicEvents_() {
     .filter(e => e.getTitle().startsWith(CFG.calendarPrefix) && !e.isAllDayEvent())
     .map(e => ({
       id: e.getId(),
-      title: e.getTitle().slice(CFG.calendarPrefix.length).trim(),
+      title: publicTitle(e.getTitle().slice(CFG.calendarPrefix.length)),
       start: e.getStartTime().toISOString(),
       end: e.getEndTime().toISOString(),
       location: e.getLocation() || '',
       description: e.getDescription() || '',
     }))
+    .filter(e => e.title)
     .sort((a,b) => a.start.localeCompare(b.start));
 }
 
@@ -75,23 +91,21 @@ function compactAddress_(raw) {
 
 function eventDetails_(event) {
   const original = event.description || '';
-  const desc = cleanCalendarText_(original);
+  // Make a labelled HTML link readable without scanning unlabelled notes.
+  const desc = cleanCalendarText_(original.replace(
+    /<a\b[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+    (_tag, url, label) => label + ' ' + url
+  ));
   const read = labels => {
-    const pattern = new RegExp('(?:^|\\n)\\s*(?:[•●▪◦*-]\\s*)?(?:' + labels + ')\\s*[:：]\\s*(.+)', 'im');
-    const match = desc.match(pattern);
-    return match ? match[1].trim() : '';
+    const pattern = new RegExp('(?:^|\\n)[ \\t]*(?:[•●▪◦*-][ \\t]*)?(?:' + labels + ')[ \\t]*[:：][ \\t]*([^\\r\\n]*)', 'im');
+    return (desc.match(pattern)?.[1] || '').trim();
   };
-  // Supports plain URLs, Markdown links and HTML links in calendar descriptions.
-  const linkedUrl = (labels) => {
-    const line = read(labels);
-    if (!line) return '';
-    const md = line.match(/\]\((https?:\/\/[^)\s]+)\)/i);
-    if (md) return md[1];
-    const plain = line.match(/https?:\/\/[^\s<>)]+/i);
-    if (plain) return plain[0];
-    const escaped = labels.replace(/\|/g, '|');
-    const htmlLine = original.match(new RegExp("(?:(" + labels + "))[^\\n]*?<a\\b[^>]*href=[\\\"'](https?:\\/\\/[^\\\"']+)", "i"));
-    return htmlLine ? htmlLine[1] : '';
+  const linkedUrl = labels => {
+    const pattern = new RegExp('(?:^|\\n)[ \\t]*(?:[•●▪◦*-][ \\t]*)?(?:' + labels + ')[ \\t]*[:：][ \\t]*([^\\r\\n]*)(?:\\r?\\n[ \\t]*(https?://[^\\s<>()]+))?', 'im');
+    const match = desc.match(pattern);
+    if (!match) return '';
+    const line = match[1].trim();
+    return line.match(/https?:\/\/[^\s<>()]+/i)?.[0] || (!line ? match[2] || '' : '');
   };
   const unwrap = url => {
     if (!url) return '';
@@ -103,21 +117,19 @@ function eventDetails_(event) {
     }
     return url.replace(/[.,;]+$/, '');
   };
-  const mapCandidates = [...original.matchAll(/https?:\/\/(?:www\.)?(?:yandex\.(?:ru|com)\/maps|maps\.yandex\.[a-z]+)\/[^\s<>"')\]]+/gi)].map(m => m[0]);
-  const mapLink = unwrap(linkedUrl('Яндекс\\s*Карты|Яндекс\\.?Карты|Карта|Маршрут') || mapCandidates[0] || '');
+  const mapLink = unwrap(linkedUrl('Яндекс\\s*Карты|Яндекс\\.?Карты|Карта|Маршрут'));
   const siteLine = read('Официальный сайт|Сайт|Website|URL');
   let website = unwrap(linkedUrl('Официальный сайт|Сайт|Website|URL'));
-  if (!website && siteLine && /^(?:www\.)?[\w-]+\.[a-z]{2,}/i.test(siteLine)) website = 'https://' + siteLine;
-  const phonePattern = /(?:\+7|8)[\s().-]*(?:\d[\s().-]*){10}(?!\d)/g;
-  const phoneMatch = desc.match(phonePattern);
+  if (!website && /^(?:www\.)?[\w-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i.test(siteLine)) website = 'https://' + siteLine;
+  const phone = read('Телефон|Тел\\.?|Phone').match(/(?:\+7|8)[ ().-]*(?:\d[ ().-]*){10}(?!\d)/)?.[0]?.trim() || '';
   return {
-    venue: read('Заведение|Площадка|Место|Venue') || publicEventHeading_(event).venue,
+    venue: publicEventHeading_(event).venue,
     address: compactAddress_(read('Адрес|Address') || event.location),
     website,
     imageUrl: unwrap(linkedUrl('Фото площадки|Фото заведения|Фото|Изображение|Image')),
     bookingUrl: unwrap(linkedUrl('Бронирование столика|Ссылка на бронирование|Бронирование|Забронировать столик')),
     mapLink: /^https?:\/\/(?:yandex\.ru|www\.yandex\.ru|yandex\.com|maps\.yandex\.[a-z]+)\//i.test(mapLink) ? mapLink : '',
-    phone: read('Телефон|Тел\\.?|Phone') || (phoneMatch ? phoneMatch[0].trim() : ''),
+    phone,
   };
 }
 
@@ -137,12 +149,10 @@ function publicDateRu_(iso) {
 }
 
 function publicEventHeading_(event) {
-  // Calendar start/end are private logistics times; only the date is public.
-  // Public performance time is explicitly supplied at the end of the event title.
-  const match = event.title.match(/^(.*?),\s*(\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2})\s*$/);
+  const part = publicTitleParts(event.title);
   return {
-    venue: match ? match[1].trim() : event.title.trim(),
-    time: match ? match[2].replace(/\s*[-–—]\s*/, '–') : '',
+    venue: part ? part.venue : '',
+    time: part ? part.from + '–' + part.to : '',
     date: publicDateRu_(event.start),
   };
 }
@@ -521,22 +531,14 @@ function guestPerformanceWindows_() {
   const events = calendar.getEvents(new Date(now - 48*3600000), new Date(now + 48*3600000));
   return events.filter(e => !e.isAllDayEvent() && e.getTitle().startsWith(CFG.calendarPrefix))
     .map(event => {
-      let start = event.getStartTime().getTime();
-      let end = event.getEndTime().getTime();
-      const times = event.getTitle().match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s*(?:\([^)]*\))?\s*$/);
-      if (times) {
-        const sh = Number(times[1]), sm = Number(times[2]);
-        const eh = Number(times[3]), em = Number(times[4]);
-        if (sh < 24 && eh < 24 && sm < 60 && em < 60) {
-          const date = Utilities.formatDate(event.getStartTime(), CFG.timezone, 'yyyy-MM-dd');
-          const midnight = Date.parse(date + 'T00:00:00+03:00');
-          start = midnight + (sh*60+sm)*60000;
-          end = midnight + (eh*60+em)*60000;
-          if (end <= start) end += 86400000;
-        }
-      }
+      const part = publicTitleParts(event.getTitle().slice(CFG.calendarPrefix.length));
+      if (!part) return null;
+      const date = Utilities.formatDate(event.getStartTime(), CFG.timezone, 'yyyy-MM-dd');
+      const start = Date.parse(date + 'T' + part.from + ':00+03:00');
+      let end = Date.parse(date + 'T' + part.to + ':00+03:00');
+      if (end <= start) end += 86400000;
       return {start: new Date(start).toISOString(), end: new Date(end + 2*3600000).toISOString()};
-    }).filter(window => Date.parse(window.end) > now - 60000);
+    }).filter(window => window && Date.parse(window.end) > now - 60000);
 }
 
 function doGet(e) {
@@ -549,10 +551,7 @@ function doGet(e) {
     return ContentService.createTextOutput(payload).setMimeType(ContentService.MimeType.JSON);
   }
   if (e && e.parameter && e.parameter.kind === 'events') {
-    const events = publicEvents_().map(({title,start,end,location}) => ({
-      title: String(title || '').replace(/\s*\(\s*\d+\s*[кk]\s*\)/gi,'').trim(),
-      start, end, location
-    }));
+    const events = publicEvents_().map(({title,start,end,location}) => ({title,start,end,location}));
     const payload = JSON.stringify({events}).replace(/</g, String.fromCharCode(92) + 'u003c');
     if (e.parameter.callback === 'singerEventsLoaded') {
       return ContentService.createTextOutput('window.singerEventsLoaded(' + payload + ');')
@@ -841,7 +840,7 @@ function reminderEvents_() {
     .filter(e => e.getTitle().startsWith(CFG.calendarPrefix) && !e.isAllDayEvent())
     .map(e => ({
       id: e.getId(),
-      title: e.getTitle().slice(CFG.calendarPrefix.length).trim(),
+      title: publicTitle(e.getTitle().slice(CFG.calendarPrefix.length)),
       start: e.getStartTime().toISOString(),
       end: e.getEndTime().toISOString(),
       location: e.getLocation() || '',
