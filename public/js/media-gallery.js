@@ -578,30 +578,17 @@
   function drawCarousel(host,items,type){
     const shell=elt('div','showcase-carousel');
     const rail=elt('div','showcase-carousel-rail');
+    rail.tabIndex=0;
     rail.setAttribute('aria-label',type==='photos'?'Карусель фотографий':'Карусель видео');
     items.forEach((item,i)=>rail.append(card(item,type,i,true)));
-    const prev=elt('button','showcase-carousel-arrow showcase-carousel-prev');
-    prev.append(arrowIcon(-1));
-    const next=elt('button','showcase-carousel-arrow showcase-carousel-next');
-    next.append(arrowIcon(1));
+    const controls=elt('div','home-reviews-controls');controls.hidden=true;
+    const prev=elt('button','','←'),next=elt('button','','→');
     prev.type=next.type='button';
-    prev.setAttribute('aria-label','Прокрутить назад');
-    next.setAttribute('aria-label','Прокрутить вперёд');
-    const step=direction=>{
-      const first=rail.querySelector('.showcase-card');
-      rail.scrollBy({left:direction*(first?.getBoundingClientRect().width||300)+direction*14,behavior:'smooth'});
-    };
-    prev.addEventListener('click',()=>step(-1));
-    next.addEventListener('click',()=>step(1));
-    const sync=()=>{
-      prev.disabled=rail.scrollLeft<5;
-      next.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-5;
-    };
-    rail.addEventListener('scroll',sync,{passive:true});
-    shell.append(rail);
-    if(items.length>1)shell.append(prev,next);
-    host.append(shell);
-    requestAnimationFrame(sync);
+    prev.setAttribute('aria-label','Предыдущая группа');next.setAttribute('aria-label','Следующая группа');
+    const dots=elt('div','home-reviews-position');dots.setAttribute('role','group');dots.setAttribute('aria-label','Страницы карусели');
+    controls.append(prev,dots,next);shell.append(rail,controls);host.append(shell);
+    const navigation=window.singerCarousel(rail,controls,prev,next,dots);
+    host._showcaseCleanup=()=>navigation.destroy();
   }
   function warmImages(data){
     const urls=data.photos.slice(0,5).map(p=>thumbnailURL('photos',p.file));

@@ -65,7 +65,7 @@ const repertoireUrl = '/podborka/';
     /* #live uses the shared .section[id] anchor offset in global.css. */
     @media(max-width:600px){.guest-evening-inner{gap:9px}.guest-evening-label{font-size:.86rem;text-align:center}.guest-evening-link{width:100%}}
   #event-google-calendar[hidden]{display:none}
-  .live-actions > [hidden]{display:none!important}.home-reviews[hidden]{display:none!important}.home-reviews-heading{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.home-reviews-count{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:30px;padding:2px 9px;border:1px solid rgba(213,164,84,.42);border-radius:999px;background:rgba(213,164,84,.12);color:var(--accent2);font-size:.76em;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.home-reviews-count[hidden]{display:none!important}.home-reviews-carousel{min-width:0}.home-reviews-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px}.home-reviews-controls[hidden]{display:none!important}.home-reviews-controls button{display:grid;place-items:center;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(18,36,51,.9);color:var(--text);width:44px;height:44px;font:inherit;font-size:23px;cursor:pointer;transition:border-color .2s,opacity .2s}.home-reviews-controls button:not(:disabled):hover{border-color:var(--accent2)}.home-reviews-controls button:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}.home-reviews-controls button:disabled{opacity:.3;cursor:default}.home-reviews-position{display:flex;align-items:center;justify-content:center;gap:2px}.home-reviews-controls .review-dot{display:grid;place-items:center;width:24px;height:44px;border:0;background:none;border-radius:8px;padding:0}.review-dot::after{content:"";width:7px;height:7px;border-radius:8px;background:var(--muted);opacity:.5;transition:width .2s,background .2s}.review-dot[aria-current="true"]::after{width:18px;background:var(--accent2);opacity:1}.home-reviews-track{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 0 8px}.home-reviews-track::-webkit-scrollbar{display:none}.home-review{box-sizing:border-box;flex:0 0 min(375px,calc(100% - 16px));scroll-snap-align:start;padding:23px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#152737,#0e1d29)}.home-review-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}.home-review-head img{height:54px;width:54px;border-radius:50%;object-fit:cover}.home-review-head strong{display:block}.home-review-head small{display:block;color:var(--muted);font-size:.79rem;margin-top:4px}.home-review p{font-size:.98rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}@media(min-width:800px){.home-review{flex-basis:calc((100% - 32px)/3)}}
+  .live-actions > [hidden]{display:none!important}.home-reviews[hidden]{display:none!important}.home-reviews-heading{display:block}.home-reviews-heading-tail{white-space:nowrap}.home-reviews-count{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:30px;padding:2px 9px;border:1px solid rgba(213,164,84,.42);border-radius:999px;background:rgba(213,164,84,.12);color:var(--accent2);font-size:.65em;line-height:1;font-weight:700;vertical-align:middle;box-sizing:border-box;font-variant-numeric:tabular-nums}.home-reviews-count[hidden]{display:none!important}.home-reviews-carousel{min-width:0}.home-reviews-track{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 0 8px}.home-reviews-track::-webkit-scrollbar{display:none}.home-review{box-sizing:border-box;flex:0 0 min(375px,calc(100% - 16px));scroll-snap-align:start;padding:23px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#152737,#0e1d29)}.home-review-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}.home-review-head img{height:54px;width:54px;border-radius:50%;object-fit:cover}.home-review-head strong{display:block}.home-review-head small{display:block;color:var(--muted);font-size:.79rem;margin-top:4px}.home-review p{font-size:.98rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}@media(min-width:800px){.home-review{flex-basis:calc((100% - 32px)/3)}}
 </style>
 </head>
 <body>
@@ -226,7 +226,7 @@ const repertoireUrl = '/podborka/';
     </section>
 
     <section class="section home-reviews" id="reviews" aria-label="Отзывы гостей" hidden>
-<div class="container"><div class="section-head"><div><h2 class="home-reviews-heading">Отзывы о выступлениях <span class="home-reviews-count" id="reviews-count" aria-label="Количество отзывов" hidden></span></h2><p class="lead">Что говорят гости</p></div><a class="link" href="/reviews/">Все отзывы →</a></div>
+<div class="container"><div class="section-head"><div><h2 class="home-reviews-heading">Отзывы о <span class="home-reviews-heading-tail">выступлениях <span class="home-reviews-count" id="reviews-count" aria-label="Количество отзывов" hidden></span></span></h2><p class="lead">Что говорят гости</p></div><a class="link" href="/reviews/">Все отзывы →</a></div>
 <div class="home-reviews-carousel"><div class="home-reviews-track" id="reviews-track" tabindex="0" aria-label="Отзывы гостей"></div>
  <div class="home-reviews-controls" id="reviews-controls" hidden><button id="reviews-back" type="button" aria-label="Предыдущие отзывы">←</button><div class="home-reviews-position" id="reviews-position" role="group" aria-label="Позиции карусели"></div><button id="reviews-forward" type="button" aria-label="Следующие отзывы">→</button></div></div></div></section>
 <section class="section" id="contact">
@@ -534,7 +534,8 @@ const repertoireUrl = '/podborka/';
 <script is:inline src="/js/next-show.js?v=20261203-afisha-time" defer></script>
 
   <script type="application/json" id="media-snapshot" set:html={JSON.stringify(mediaSnapshot).replace(/</g, '\\u003c')}></script>
-  <script src="/js/media-gallery.js?v=20261122-codecfallback5" defer></script>
+  <script is:inline src="/js/carousel.js?v=20261214"></script>
+  <script src="/js/media-gallery.js?v=20261214-carousel" defer></script>
 <script is:inline data-home-reviews>
 (()=>{
  const section=document.getElementById('reviews'),track=document.getElementById('reviews-track');
@@ -543,11 +544,7 @@ const repertoireUrl = '/podborka/';
  const fallback=r=>r.avatarType==='female'?'/reviews/avatars/female.svg':r.avatarType==='male'?'/reviews/avatars/male.svg':'/reviews/placeholder-cat.svg';
  const append=(p,tag,cls,value)=>{const n=document.createElement(tag);n.className=cls||'';n.textContent=String(value||'');p.append(n);return n};
  const dots=document.getElementById('reviews-position');
- const positions=()=>{const cards=[...track.children];if(!cards.length)return [];const gap=parseFloat(getComputedStyle(track).columnGap)||0;const cardWidth=cards[0].getBoundingClientRect().width;const visible=Math.max(1,Math.floor((track.clientWidth+gap+1)/(cardWidth+gap)));const max=Math.max(0,track.scrollWidth-track.clientWidth);const points=[];for(let i=0;i<cards.length;i+=visible){const x=Math.min(max,cards[i].offsetLeft-cards[0].offsetLeft);if(!points.length||x-points[points.length-1]>2)points.push(x)}if(points.length&&max-points[points.length-1]>2)points.push(max);return points};
- const controls=()=>{const points=positions(),overflow=points.length>1;document.getElementById('reviews-controls').hidden=!overflow;
- if(dots.children.length!==points.length){dots.replaceChildren();points.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='review-dot';b.setAttribute('aria-label','Позиция '+(i+1));b.addEventListener('click',()=>track.scrollTo({left:positions()[i],behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));dots.append(b)})}
- const current=points.reduce((best,x,i)=>Math.abs(x-track.scrollLeft)<Math.abs(points[best]-track.scrollLeft)?i:best,0);
- [...dots.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));back.disabled=track.scrollLeft<2;forward.disabled=track.scrollLeft>=track.scrollWidth-track.clientWidth-2};
+ const {sync:controls}=window.singerCarousel(track,document.getElementById('reviews-controls'),back,forward,dots);
 
  window.singerReviewsLoaded=payload=>{
   const reviews=Array.isArray(payload?.reviews)?payload.reviews:[];if(!reviews.length){track.replaceChildren();count.hidden=true;section.hidden=true;return;}
@@ -564,10 +561,6 @@ const repertoireUrl = '/podborka/';
   }
   section.hidden=false;requestAnimationFrame(()=>{controls();if(location.hash==='#reviews')section.scrollIntoView({block:'start',behavior:'smooth'});});
  };
- const changePage=direction=>{const points=positions();const current=points.reduce((best,x,i)=>Math.abs(x-track.scrollLeft)<Math.abs(points[best]-track.scrollLeft)?i:best,0);const next=Math.max(0,Math.min(points.length-1,current+direction));if(points.length)track.scrollTo({left:points[next],behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
- back.addEventListener('click',()=>changePage(-1));
- forward.addEventListener('click',()=>changePage(1));
- track.addEventListener('scroll',controls,{passive:true});window.addEventListener('resize',controls);
  // Show the last approved public snapshot immediately, then refresh from our own domain.
  const cacheKey='singer-public-reviews-v1';
  try{
