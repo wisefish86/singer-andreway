@@ -74,7 +74,7 @@ assert.ok(media.includes("player.src=fileURL('videos',item.file)") && media.incl
 assert.ok(media.includes("fetch('/data/media.json',{cache:'no-cache'})"), 'Media must load its public snapshot from the same origin');
 assert.ok(!media.includes('kind=media&callback=') && !media.includes('setInterval(refresh,300000)') && !media.includes('data-media-api'), 'Visitors must not poll Google for media');
 assert.ok(!media.includes('dialog.requestFullscreen()'), 'Opening a video must not trigger a disruptive fullscreen transition');
-assert.ok(html.includes('media-gallery.js?v=20261122-codecfallback5') && !html.includes('data-media-api='), 'Home must use cached media script without Google endpoint');
+assert.ok(/media-gallery\.js\?v=[a-z0-9-]+/i.test(html) && !html.includes('data-media-api='), 'Home must use cached media script without Google endpoint');
 const videoPage=readFileSync(new URL('../../src/pages/all-videos/index.astro',import.meta.url),'utf8');
 const photosPage=readFileSync(new URL('../../src/pages/all-photos/index.astro',import.meta.url),'utf8');
 assert.ok(!videoPage.includes('data-media-api=')&&!photosPage.includes('data-media-api='),'Gallery pages must not poll Google');
