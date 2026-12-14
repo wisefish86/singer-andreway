@@ -158,7 +158,7 @@ const repertoireUrl = '/podborka/';
     <section class="section" id="video">
       <div class="container">
         <div class="section-head">
-          <div><h2>Видео выступлений</h2><p class="lead">Живой вокал и атмосфера вечера</p></div>
+          <div><h2>Видео <span class="home-reviews-heading-tail">выступлений <span class="home-reviews-count" data-media-count="videos" hidden></span></span></h2><p class="lead">Живой вокал и атмосфера вечера</p></div>
           <a class="link" href="/all-videos/">Все видео →</a>
         </div>
         <div class="showcase-grid showcase-home" data-media-gallery="videos"></div>
@@ -218,7 +218,7 @@ const repertoireUrl = '/podborka/';
     <section class="section" id="photos">
       <div class="container">
         <div class="section-head">
-          <div><h2>Фото</h2><p class="lead">Сцена, публика, живые моменты</p></div>
+          <div><h2>Фото <span class="home-reviews-count" data-media-count="photos" hidden></span></h2><p class="lead">Сцена, публика, живые моменты</p></div>
           <a class="link" href="/all-photos/">Все фото →</a>
         </div>
         <div class="showcase-grid showcase-home" data-media-gallery="photos"></div>
@@ -534,8 +534,8 @@ const repertoireUrl = '/podborka/';
 <script is:inline src="/js/next-show.js?v=20261203-afisha-time" defer></script>
 
   <script type="application/json" id="media-snapshot" set:html={JSON.stringify(mediaSnapshot).replace(/</g, '\\u003c')}></script>
-  <script is:inline src="/js/carousel.js?v=20261214"></script>
-  <script src="/js/media-gallery.js?v=20261214-carousel" defer></script>
+  <script is:inline src="/js/carousel.js?v=20261214b"></script>
+  <script src="/js/media-gallery.js?v=20261214-carousel2" defer></script>
 <script is:inline data-home-reviews>
 (()=>{
  const section=document.getElementById('reviews'),track=document.getElementById('reviews-track');

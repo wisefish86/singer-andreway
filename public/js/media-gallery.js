@@ -599,6 +599,8 @@
     document.querySelectorAll('[data-media-gallery]').forEach(host=>{
       const type=host.dataset.mediaGallery==='photos'?'photos':'videos';
       const items=collection[type];
+      const count=document.querySelector('[data-media-count="'+type+'"]');
+      if(count){count.textContent=String(items.length);count.hidden=items.length<(type==='videos'?5:1);count.setAttribute('aria-label','Количество: '+items.length);}
       if(typeof host._showcaseCleanup==='function'){
         host._showcaseCleanup();host._showcaseCleanup=null;
       }
