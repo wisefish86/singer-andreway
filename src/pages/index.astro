@@ -542,9 +542,9 @@ const repertoireUrl = '/podborka/';
  const fallback=r=>r.avatarType==='female'?'/reviews/avatars/female.svg':r.avatarType==='male'?'/reviews/avatars/male.svg':'/reviews/placeholder-cat.svg';
  const append=(p,tag,cls,value)=>{const n=document.createElement(tag);n.className=cls||'';n.textContent=String(value||'');p.append(n);return n};
  const dots=document.getElementById('reviews-position');
- const positions=()=>{const max=Math.max(0,track.scrollWidth-track.clientWidth),cards=[...track.children];return cards.reduce((out,card)=>{const x=Math.min(max,card.offsetLeft-cards[0].offsetLeft);if(!out.length||x-out[out.length-1]>2)out.push(x);return out},[])};
+ const positions=()=>{const cards=[...track.children];if(!cards.length)return [];const gap=parseFloat(getComputedStyle(track).columnGap)||0;const cardWidth=cards[0].getBoundingClientRect().width;const visible=Math.max(1,Math.floor((track.clientWidth+gap+1)/(cardWidth+gap)));const max=Math.max(0,track.scrollWidth-track.clientWidth);const points=[];for(let i=0;i<cards.length;i+=visible){const x=Math.min(max,cards[i].offsetLeft-cards[0].offsetLeft);if(!points.length||x-points[points.length-1]>2)points.push(x)}if(points.length&&max-points[points.length-1]>2)points.push(max);return points};
  const controls=()=>{const points=positions(),overflow=points.length>1;document.getElementById('reviews-controls').hidden=!overflow;
- if(dots.children.length!==points.length){dots.replaceChildren();points.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='review-dot';b.setAttribute('aria-label','Позиция '+(i+1));b.addEventListener('click',()=>track.scrollTo({left:positions()[i],behavior:'smooth'}));dots.append(b)})}
+ if(dots.children.length!==points.length){dots.replaceChildren();points.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.className='review-dot';b.setAttribute('aria-label','Позиция '+(i+1));b.addEventListener('click',()=>track.scrollTo({left:positions()[i],behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));dots.append(b)})}
  const current=points.reduce((best,x,i)=>Math.abs(x-track.scrollLeft)<Math.abs(points[best]-track.scrollLeft)?i:best,0);
  [...dots.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));back.disabled=track.scrollLeft<2;forward.disabled=track.scrollLeft>=track.scrollWidth-track.clientWidth-2};
 
@@ -562,8 +562,9 @@ const repertoireUrl = '/podborka/';
   }
   section.hidden=false;requestAnimationFrame(()=>{controls();if(location.hash==='#reviews')section.scrollIntoView({block:'start',behavior:'smooth'});});
  };
- back.addEventListener('click',()=>track.scrollBy({left:-((track.firstElementChild?.offsetWidth||track.clientWidth)+16),behavior:'smooth'}));
- forward.addEventListener('click',()=>track.scrollBy({left:(track.firstElementChild?.offsetWidth||track.clientWidth)+16,behavior:'smooth'}));
+ const changePage=direction=>{const points=positions();const current=points.reduce((best,x,i)=>Math.abs(x-track.scrollLeft)<Math.abs(points[best]-track.scrollLeft)?i:best,0);const next=Math.max(0,Math.min(points.length-1,current+direction));if(points.length)track.scrollTo({left:points[next],behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+ back.addEventListener('click',()=>changePage(-1));
+ forward.addEventListener('click',()=>changePage(1));
  track.addEventListener('scroll',controls,{passive:true});window.addEventListener('resize',controls);
  // Show the last approved public snapshot immediately, then refresh from our own domain.
  const cacheKey='singer-public-reviews-v1';
