@@ -10,7 +10,7 @@ window.singerCarousel = function(track, controls, back, forward, dots) {
     const visible=Math.max(1,Math.floor((available+gap+1)/(width+gap)));
     const points=[];
     for(let i=0;i<cards.length;i+=visible){
-      const x=Math.min(max,cards[i].getBoundingClientRect().left-cards[0].getBoundingClientRect().left);
+      const x=Math.max(0,Math.min(max,track.scrollLeft+cards[i].getBoundingClientRect().left-track.getBoundingClientRect().left-track.clientLeft-(parseFloat(style.scrollPaddingLeft)||0)-(parseFloat(getComputedStyle(cards[i]).scrollMarginLeft)||0)));
       if(!points.length||x-points[points.length-1]>2)points.push(x);
     }
     if(max-points[points.length-1]>2)points.push(max);
@@ -43,7 +43,9 @@ window.singerCarousel = function(track, controls, back, forward, dots) {
   };
   const step=direction=>{
     const points=positions(),x=pending??track.scrollLeft;
-    const target=direction>0?points.find(p=>p>x+2):points.slice().reverse().find(p=>p<x-2);
+    if(!points.length)return;
+    const current=points.reduce((best,p,i)=>Math.abs(p-x)<Math.abs(points[best]-x)?i:best,0);
+    const target=points[current+direction];
     if(target!==undefined)go(target);
   };
   const prev=()=>step(-1),next=()=>step(1);
